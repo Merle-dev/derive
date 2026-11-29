@@ -49,7 +49,6 @@ pub(crate) fn io_reader_thread(
         loop {
             match io_read(&mut reader) {
                 Ok(Some(payload)) => {
-                    dbg!(&payload);
                     if let Err(err) = lsp_sender.send(IOReadOrEditorReq::IORead(payload)) {
                         app_sender.send(Event::Error(err.into())).unwrap();
                         break;

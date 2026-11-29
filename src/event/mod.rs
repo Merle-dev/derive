@@ -1,3 +1,5 @@
+use chrono::Local;
+
 use crate::{App, editor::LspConnection, lsp_server::spawn_server};
 
 pub enum StringOrNums {
@@ -46,7 +48,10 @@ impl App {
             Event::Error(err) => self.process_error(err),
             Event::Lsp(str) => self.process_lsp(str),
             Event::Info(info) => {
-                self.log.push(info);
+                let now = Local::now();
+                info.lines()
+                    .map(|l| format!("[{}]: {l}", now.format("%H:%M:%S")))
+                    .for_each(|l| self.log.push(l));
             }
         }
     }

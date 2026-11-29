@@ -1,28 +1,43 @@
 use lsp_types::{
     ClientCapabilities, ClientInfo, CompletionClientCapabilities, CompletionItemCapability,
-    InitializeParams, TextDocumentClientCapabilities, TextDocumentSyncClientCapabilities,
-    TraceValue, WorkspaceClientCapabilities,
+    InitializeParams, InitializedParams, TextDocumentClientCapabilities,
+    TextDocumentSyncClientCapabilities, TraceValue, WorkspaceClientCapabilities,
+    notification::{Initialized, Notification},
+    request::{Initialize, Request},
 };
 use serde_json::Value;
 
-use crate::lsp_server::{self, LspServer, commands::LspCommand};
+use crate::lsp_server::{
+    LspServer,
+    commands::{ClientNotification, ClientRequest, LspCommand},
+};
 
 impl LspServer {
     pub fn initialize(&mut self) -> anyhow::Result<()> {
-        let command = LspCommand::Request(lsp_server::commands::Request {
+        let id = self.next_id();
+        let command = LspCommand::Request(ClientRequest {
             jsonrpc: "2.0".to_string(),
-            id: self.next_id(),
-            method: "initialize".to_string(),
+            id,
+            method: Initialize::METHOD.to_string(),
             params: self.initialize_params()?,
         });
 
-        self.app_sender
-            .send(crate::event::Event::Info(serde_json::to_string(&command)?))
-            .unwrap();
+        self.pending.insert(id, Initialize::METHOD);
 
         self.send(command)?;
         Ok(())
     }
+
+    pub(crate) fn initialized(&mut self) -> anyhow::Result<()> {
+        let command = LspCommand::Notification(ClientNotification {
+            method: Initialized::METHOD.to_string(),
+            jsonrpc: "2.0".to_string(),
+            params: serde_json::to_value(InitializedParams {})?,
+        });
+        self.send(command)?;
+        Ok(())
+    }
+
     fn initialize_params(&mut self) -> anyhow::Result<Value> {
         let params = InitializeParams {
             process_id: Some(std::process::id()),

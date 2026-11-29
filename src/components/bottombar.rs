@@ -12,7 +12,7 @@ pub enum BottomBarTask {
     Display,
     Command,
     Search,
-    Error,
+    // Error,
 }
 
 pub struct BottomBar {
@@ -108,7 +108,6 @@ impl UIComponentTrait for BottomBar {
             BottomBarTask::Command => {
                 Paragraph::new(format!(": {}", self.input)).render(area, buffer)
             }
-            _ => (),
         }
     }
 }

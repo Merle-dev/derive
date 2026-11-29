@@ -5,11 +5,11 @@ use crate::components::UIComponentTrait;
 pub struct TopBar;
 
 impl UIComponentTrait for TopBar {
-    fn redraw(&self, ctx: &mut crate::Context) -> bool {
+    fn redraw(&self, _ctx: &mut crate::Context) -> bool {
         true
     }
 
-    fn is_visible(&self, ctx: &mut crate::Context) -> bool {
+    fn is_visible(&self, _ctx: &mut crate::Context) -> bool {
         true
     }
 

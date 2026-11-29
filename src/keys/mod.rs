@@ -40,16 +40,6 @@ pub struct KeyMap {
 }
 
 impl KeyMap {
-    pub fn new() -> Self {
-        let modes = HashMap::from([(Mode::Normal, Arc::new(HashMap::new()))]);
-        let current_map = modes.get(&Mode::Normal).unwrap().clone();
-        Self {
-            modes,
-            current_map,
-            current_default: Mode::Normal,
-            nums: vec![],
-        }
-    }
     pub fn process(&mut self, key_event: KeyEvent) -> Option<CommandEvent> {
         let key = match key_event.code {
             KeyCode::Char(n)

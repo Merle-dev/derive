@@ -8,8 +8,13 @@ use std::{
 use anyhow::{Context, anyhow};
 use kanal::Sender;
 
+mod capabilities;
 mod commands;
 mod initialize;
+mod on_notification;
+mod on_response;
+mod on_result;
+mod parsing;
 mod threads;
 mod translation;
 
@@ -39,9 +44,7 @@ pub fn spawn_server(
                 IOReadOrEditorReq::EditorReq(editor_req) => {
                     lsp_server.process_editor_req(editor_req)?
                 }
-                IOReadOrEditorReq::IORead(lsp_read) => {
-                    lsp_server.app_sender.send(Event::Lsp(lsp_read))?
-                }
+                IOReadOrEditorReq::IORead(lsp_read) => lsp_server.process_string(lsp_read)?,
             };
         }
     }
@@ -50,9 +53,11 @@ pub fn spawn_server(
         Ok(_) => (),
         Err(err) => {
             // Can be ignored when already erroring on sending errors, sending the error is useless.
-            let _ = lsp_server
-                .app_sender
-                .send(Event::Error(anyhow!("LSP Error: {}", err)));
+            let _ = lsp_server.app_sender.send(Event::Error(anyhow!(
+                "LSP Error: {}, with pending: {:?}",
+                err,
+                lsp_server.pending
+            )));
         }
     });
     Ok(lsp_sender)
@@ -62,9 +67,11 @@ struct LspServer {
     writer: BufWriter<ChildStdin>,
     app_sender: kanal::Sender<Event>,
     lsp_recv: kanal::Receiver<IOReadOrEditorReq>,
-    pending: HashMap<u64, &'static str>,
+    pending: HashMap<u32, &'static str>,
     next_id: u32,
+    #[allow(dead_code)]
     handles: Vec<JoinHandle<()>>,
+    #[allow(dead_code)]
     ready: bool,
 }
 

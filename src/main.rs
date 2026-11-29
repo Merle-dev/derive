@@ -11,7 +11,6 @@ use crate::{
     compositor::{ComponentPosition, Compositor},
     editor::Editor,
     event::Event,
-    lsp_server::spawn_server,
 };
 
 mod components;
@@ -120,7 +119,8 @@ fn main() -> anyhow::Result<()> {
         app.compositor
             .add(ComponentPosition::BottomBar, bottombar::BottomBar::new());
 
-        app.compositor.add(ComponentPosition::Main, LogView);
+        app.compositor
+            .add(ComponentPosition::Main, LogView::default());
 
         while !app.editor.quit {
             if app.editor.cursor.is_some() {

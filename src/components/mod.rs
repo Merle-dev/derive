@@ -12,13 +12,17 @@ pub mod logview;
 pub mod topbar;
 
 pub trait UIComponentTrait: Any {
+    #[allow(unused_variables)]
     fn redraw(&self, ctx: &mut Context) -> bool {
         true
     }
+    #[allow(unused_variables)]
     fn kb_input(&mut self, key_event: KeyEvent, ctx: &mut Context) -> Option<KeyEvent> {
         Some(key_event)
     }
+    #[allow(unused_variables)]
     fn command_input(&mut self, command: CommandEvent, ctx: &mut Context) {}
+    #[allow(unused_variables)]
     fn captures_input(&self, ctx: &mut Context) -> bool {
         false
     }
