@@ -5,16 +5,16 @@ use lsp_types::{
 };
 use serde_json::Value;
 
-use crate::lsp_server::{LspServer, commands::LspCommand};
+use crate::lsp_server::{self, LspServer, commands::LspCommand};
 
 impl LspServer {
     pub fn initialize(&mut self) -> anyhow::Result<()> {
-        let command = LspCommand::Request {
+        let command = LspCommand::Request(lsp_server::commands::Request {
             jsonrpc: "2.0".to_string(),
             id: self.next_id(),
             method: "initialize".to_string(),
             params: self.initialize_params()?,
-        };
+        });
 
         self.app_sender
             .send(crate::event::Event::Info(serde_json::to_string(&command)?))
