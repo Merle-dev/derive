@@ -10,6 +10,7 @@ use kanal::Sender;
 
 mod capabilities;
 mod commands;
+mod hover;
 mod initialize;
 mod on_notification;
 mod on_response;
@@ -25,6 +26,11 @@ use crate::{
 
 pub enum EditorRequest {
     Init,
+    Hover {
+        file: String,
+        line: usize,
+        index: usize,
+    },
 }
 
 enum IOReadOrEditorReq {
@@ -120,6 +126,7 @@ impl LspServer {
     fn process_editor_req(&mut self, editor_req: EditorRequest) -> anyhow::Result<()> {
         match editor_req {
             EditorRequest::Init => self.initialize(),
+            EditorRequest::Hover { file, line, index } => self.hover(),
         }
     }
 }
