@@ -3,6 +3,7 @@ use ratatui::widgets::{Paragraph, Widget};
 
 use crate::{
     components::UIComponentTrait,
+    editor::Cursor,
     event::{CommandEvent, Event, StringOrNums},
     keys::Mode,
 };
@@ -96,8 +97,11 @@ impl UIComponentTrait for BottomBar {
                 })
                 .render(area, buffer);
 
-                if let Some((cursor, _)) = ctx.editor.cursor {
-                    Paragraph::new(format!("{}:{}", cursor.x, cursor.y))
+                if let Some(Cursor {
+                    position, scroll, ..
+                }) = ctx.editor.cursor
+                {
+                    Paragraph::new(format!("{}:{}", position.x, position.y as usize + scroll))
                         .right_aligned()
                         .render(area, buffer);
                 }

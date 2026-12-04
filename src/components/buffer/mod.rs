@@ -11,7 +11,12 @@ mod cursor;
 mod movement;
 mod render;
 
-use crate::{Context, components::UIComponentTrait, editor::DocumentId, keys::Mode};
+use crate::{
+    Context,
+    components::UIComponentTrait,
+    editor::{Cursor, DocumentId},
+    keys::Mode,
+};
 
 #[derive(Default, PartialEq)]
 pub struct TruePosition {
@@ -60,7 +65,11 @@ impl TextBuffer {
 
     pub(super) fn update_app_cursor<'a, 'b>(&'a self, ctx: &'b mut Context) {
         if let Some(last_rect) = *self.last_pos.lock().unwrap() {
-            ctx.editor.cursor = Some((self.show_cursor, last_rect));
+            ctx.editor.cursor = Some(Cursor {
+                position: self.show_cursor,
+                rect: last_rect,
+                scroll: self.scroll.y,
+            });
         }
     }
 

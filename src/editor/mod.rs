@@ -2,7 +2,6 @@ use std::{
     collections::BTreeMap,
     fs::File,
     io::{BufReader, Read},
-    path::PathBuf,
 };
 
 use kanal::Sender;
@@ -11,7 +10,7 @@ use ropey::Rope;
 
 use crate::{
     components::bottombar::BottomBarTask,
-    editor::document::Document,
+    editor::document::{Document, FilePath},
     keys::{KeyMap, Mode},
     lsp_server::EditorRequest,
 };
@@ -27,12 +26,19 @@ pub struct LspConnection {
     pub sender: Sender<EditorRequest>,
 }
 
+#[derive(Clone, Copy)]
+pub struct Cursor {
+    pub position: Position,
+    pub rect: Rect,
+    pub scroll: usize,
+}
+
 pub struct Editor {
     pub buffers: BTreeMap<DocumentId, Document>,
     pub lsp_connections: Vec<LspConnection>,
     pub key_map: KeyMap,
     pub bartask: BottomBarTask,
-    pub cursor: Option<(Position, Rect)>,
+    pub cursor: Option<Cursor>,
     pub mode: Mode,
     pub quit: bool,
     pub logview: bool,
@@ -54,13 +60,13 @@ impl Editor {
             logview: false,
         })
     }
-    pub fn add_doc(&mut self, path: PathBuf) -> anyhow::Result<DocumentId> {
+    pub fn add_doc(&mut self, path: String) -> anyhow::Result<DocumentId> {
         let id = DocumentId(self.buffers.len());
         self.buffers.insert(
             id,
             Document {
                 rope: Rope::from_reader(BufReader::new(File::open(path.clone())?))?,
-                path,
+                file: FilePath::new(path)?,
             },
         );
         Ok(id)

@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-
 use crossterm::event::KeyEvent;
 use ratatui::{
     buffer::Buffer,
@@ -9,7 +7,7 @@ use ratatui::{
 use crate::{
     components::{bottombar, buffer, logview::LogView, topbar},
     compositor::{ComponentPosition, Compositor},
-    editor::Editor,
+    editor::{Cursor, Editor},
     event::Event,
 };
 
@@ -106,11 +104,10 @@ impl App {
 
 // Comment made by Derive
 fn main() -> anyhow::Result<()> {
-    let args = std::env::args().collect::<Vec<String>>();
-    let path = PathBuf::from(args.get(1).unwrap());
+    let args = std::env::args().skip(1).collect::<Vec<String>>();
     ratatui::run(|terminal| {
         let mut app = App::new(terminal.size()?)?;
-        let doc_id = app.editor.add_doc(path)?;
+        let doc_id = app.editor.add_doc(args.first().unwrap().clone())?;
 
         app.compositor
             .add(ComponentPosition::Main, buffer::TextBuffer::new(doc_id));
@@ -130,16 +127,19 @@ fn main() -> anyhow::Result<()> {
             }
             terminal.draw(|frame| {
                 app.render(frame.buffer_mut());
-                if let Some((cursor, rect)) = app.editor.cursor {
+                if let Some(Cursor { position, rect, .. }) = app.editor.cursor {
                     frame.set_cursor_position(Position {
-                        x: cursor.x + rect.x,
-                        y: cursor.y + rect.y,
+                        x: position.x + rect.x,
+                        y: position.y + rect.y,
                     });
                 }
             })?;
 
             app.process_event(app.receiver.recv()?);
         }
+
+        std::fs::write("log.txt", app.log.join("\n")).unwrap();
+
         anyhow::Ok(())
     })?;
     Ok(())

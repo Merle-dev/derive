@@ -23,7 +23,7 @@ impl UIComponentTrait for TopBar {
             .editor
             .buffers
             .iter()
-            .map(|(_, doc)| doc.path.to_string_lossy().to_string())
+            .map(|(_, doc)| doc.file.as_string().clone())
             .collect::<Vec<String>>()
             .join(" | ");
 

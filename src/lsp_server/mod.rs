@@ -7,11 +7,10 @@ use std::{
 
 use anyhow::{Context, anyhow};
 use kanal::Sender;
+use lsp_types::{Position, Uri};
 
 mod capabilities;
 mod commands;
-mod hover;
-mod initialize;
 mod on_notification;
 mod on_response;
 mod on_result;
@@ -27,9 +26,14 @@ use crate::{
 pub enum EditorRequest {
     Init,
     Hover {
-        file: String,
-        line: usize,
-        index: usize,
+        uri: Uri,
+        line: u32,
+        index: u32,
+    },
+    SemanticTokenRange {
+        uri: Uri,
+        start: Position,
+        end: Position,
     },
 }
 
@@ -126,7 +130,10 @@ impl LspServer {
     fn process_editor_req(&mut self, editor_req: EditorRequest) -> anyhow::Result<()> {
         match editor_req {
             EditorRequest::Init => self.initialize(),
-            EditorRequest::Hover { file, line, index } => self.hover(),
+            EditorRequest::Hover { uri, line, index } => self.hover(uri, line, index),
+            EditorRequest::SemanticTokenRange { uri, start, end } => {
+                self.semantic_token_range(uri, start, end)
+            }
         }
     }
 }

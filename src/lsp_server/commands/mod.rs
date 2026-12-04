@@ -5,6 +5,10 @@ use serde_json::Value;
 
 use crate::lsp_server::LspServer;
 
+mod hover;
+mod initialize;
+mod semantic_tokens;
+
 #[derive(Serialize)]
 pub(crate) struct ClientRequest {
     pub jsonrpc: String,

@@ -1,0 +1,41 @@
+use lsp_types::{
+    Position, SemanticTokensRangeParams, Uri,
+    request::{Request, SemanticTokensRangeRequest},
+};
+
+use crate::lsp_server::{
+    LspServer,
+    commands::{ClientRequest, LspCommand},
+};
+
+impl LspServer {
+    pub fn semantic_token_range(
+        &mut self,
+        uri: Uri,
+        start: Position,
+        end: Position,
+    ) -> anyhow::Result<()> {
+        let semantic_tokens_params = SemanticTokensRangeParams {
+            partial_result_params: lsp_types::PartialResultParams {
+                partial_result_token: None,
+            },
+            work_done_progress_params: lsp_types::WorkDoneProgressParams {
+                work_done_token: None,
+            },
+            text_document: lsp_types::TextDocumentIdentifier { uri },
+            range: lsp_types::Range { start, end },
+        };
+        let id = self.next_id();
+
+        self.pending.insert(id, SemanticTokensRangeRequest::METHOD);
+
+        let command = LspCommand::Request(ClientRequest {
+            jsonrpc: "2.0".to_string(),
+            method: SemanticTokensRangeRequest::METHOD.to_string(),
+            id,
+            params: serde_json::to_value(semantic_tokens_params)?,
+        });
+
+        self.send(command)
+    }
+}

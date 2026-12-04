@@ -1,6 +1,10 @@
 use chrono::Local;
 
-use crate::{App, editor::LspConnection, lsp_server::spawn_server};
+use crate::{
+    App,
+    editor::LspConnection,
+    lsp_server::{EditorRequest, spawn_server},
+};
 
 pub enum StringOrNums {
     String(String),
@@ -51,7 +55,9 @@ impl App {
                 let now = Local::now();
                 info.lines()
                     .map(|l| format!("[{}]: {l}", now.format("%H:%M:%S")))
-                    .for_each(|l| self.log.push(l));
+                    .for_each(|l| {
+                        self.log.push(l);
+                    });
             }
         }
     }
@@ -94,6 +100,53 @@ impl App {
                 self.editor
                     .lsp_connections
                     .push(LspConnection { name, sender });
+            }
+            "hover" => {
+                if let Some(((lsp_con, cursor), doc)) = self
+                    .editor
+                    .lsp_connections
+                    .first()
+                    .zip(self.editor.cursor)
+                    .zip(self.editor.buffers.first_entry())
+                {
+                    let uri = doc.get().file.uri().unwrap();
+                    lsp_con
+                        .sender
+                        .send(crate::lsp_server::EditorRequest::Hover {
+                            uri,
+                            line: cursor.position.y as u32 + cursor.scroll as u32,
+                            index: cursor.position.x as u32,
+                        })
+                        .unwrap();
+                }
+            }
+            "semtoks" => {
+                if let Some(((lsp_con, cursor), doc)) = self
+                    .editor
+                    .lsp_connections
+                    .first()
+                    .zip(self.editor.cursor)
+                    .zip(self.editor.buffers.first_entry())
+                {
+                    let uri = doc.get().file.uri().unwrap();
+                    lsp_con
+                        .sender
+                        .send(EditorRequest::SemanticTokenRange {
+                            uri,
+                            start: lsp_types::Position {
+                                line: cursor.position.y as u32 + cursor.scroll as u32,
+                                character: cursor.position.x as u32,
+                            },
+                            end: lsp_types::Position {
+                                line: cursor.position.y as u32
+                                    + cursor.scroll as u32
+                                    + cursor.rect.height as u32
+                                    + 1,
+                                character: 0,
+                            },
+                        })
+                        .unwrap();
+                }
             }
             _ => self.compositor.process_command_event(
                 commad_event,

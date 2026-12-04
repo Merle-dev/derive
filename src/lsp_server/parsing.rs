@@ -1,3 +1,4 @@
+use anyhow::anyhow;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -17,7 +18,7 @@ pub(crate) struct ServerRequest {
     #[allow(dead_code)]
     pub jsonrpc: String,
     pub method: String,
-    pub params: Value,
+    pub params: Option<Value>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -38,7 +39,8 @@ pub(crate) struct ServerNotification {
 
 impl LspServer {
     pub fn process_string(&mut self, string: String) -> anyhow::Result<()> {
-        let msg = serde_json::from_str::<ServerMessage>(&string)?;
+        let msg = serde_json::from_str::<ServerMessage>(&string)
+            .map_err(|_| anyhow!("could not parse ServerMessage: {string}"))?;
         match msg {
             ServerMessage::Request(req) => {
                 self.process_request(req.method.to_string(), req.id, req.params)
