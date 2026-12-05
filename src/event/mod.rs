@@ -1,39 +1,23 @@
 use chrono::Local;
+use lsp_types::{Position, SemanticToken};
 
 use crate::{
     App,
-    editor::LspConnection,
+    editor::{DocumentId, LspConnection},
     lsp_server::{EditorRequest, spawn_server},
 };
 
-pub enum StringOrNums {
-    String(String),
-    Nums(Vec<u8>),
-}
+mod command;
 
-impl TryInto<String> for StringOrNums {
-    type Error = anyhow::Error;
-    fn try_into(self) -> Result<String, Self::Error> {
-        Ok(match self {
-            StringOrNums::String(s) => s,
-            StringOrNums::Nums(ns) => merge_nums(ns).to_string(),
-        })
-    }
-}
+pub use command::*;
 
-impl TryInto<usize> for StringOrNums {
-    type Error = anyhow::Error;
-    fn try_into(self) -> Result<usize, Self::Error> {
-        Ok(match self {
-            StringOrNums::Nums(ns) => merge_nums(ns),
-            StringOrNums::String(s) => s.parse()?,
-        })
-    }
-}
-
-pub struct CommandEvent {
-    pub cmd: String,
-    pub args: StringOrNums,
+pub enum LspResponse {
+    SemanticTokens {
+        doc_id: DocumentId,
+        start: Position,
+        end: Position,
+        data: Vec<SemanticToken>,
+    },
 }
 
 pub enum Event {
@@ -41,7 +25,7 @@ pub enum Event {
     Command(CommandEvent),
     Error(anyhow::Error),
     Info(String),
-    Lsp(String),
+    Lsp(LspResponse),
 }
 
 impl App {
@@ -50,7 +34,7 @@ impl App {
             Event::Terminal(ev) => self.process_terminal_event(ev),
             Event::Command(cmd) => self.process_command(cmd),
             Event::Error(err) => self.process_error(err),
-            Event::Lsp(str) => self.process_lsp(str),
+            Event::Lsp(res) => self.process_lsp(res),
             Event::Info(info) => {
                 let now = Local::now();
                 info.lines()
@@ -163,16 +147,17 @@ impl App {
             .lines()
             .for_each(|l| self.log.push(l.to_string()));
     }
-    fn process_lsp(&mut self, str: String) {
-        format!("LSP: {:#?}", str)
-            .lines()
-            .for_each(|l| self.log.push(l.to_string()));
+    fn process_lsp(&mut self, lsp: LspResponse) {
+        match lsp {
+            LspResponse::SemanticTokens {
+                doc_id,
+                start,
+                end,
+                data,
+            } => {
+                let buf = self.editor.buffers.get(&doc_id).unwrap();
+                // TODO information must be 'piped' to the buffer
+            }
+        }
     }
-}
-
-fn merge_nums(nums: Vec<u8>) -> usize {
-    nums.into_iter()
-        .enumerate()
-        .rev()
-        .fold(0, |a, (i, n)| a + (n as usize) * 10usize.pow(i as u32))
 }

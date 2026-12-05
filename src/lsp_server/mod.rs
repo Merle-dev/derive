@@ -1,4 +1,5 @@
 use std::{
+    any::Any,
     collections::HashMap,
     io::{BufReader, BufWriter},
     process::{ChildStdin, Command, Stdio},
@@ -78,6 +79,7 @@ struct LspServer {
     app_sender: kanal::Sender<Event>,
     lsp_recv: kanal::Receiver<IOReadOrEditorReq>,
     pending: HashMap<u32, &'static str>,
+    pending_data: HashMap<u32, Box<dyn Any + Send>>,
     next_id: u32,
     #[allow(dead_code)]
     handles: Vec<JoinHandle<()>>,
@@ -115,6 +117,7 @@ impl LspServer {
                 lsp_recv,
                 writer,
                 pending: HashMap::new(),
+                pending_data: HashMap::new(),
                 next_id: 0,
                 ready: false,
                 handles,

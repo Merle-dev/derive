@@ -3,9 +3,12 @@ use lsp_types::{
     request::{Request, SemanticTokensRangeRequest},
 };
 
-use crate::lsp_server::{
-    LspServer,
-    commands::{ClientRequest, LspCommand},
+use crate::{
+    editor::DocumentId,
+    lsp_server::{
+        LspServer,
+        commands::{ClientRequest, LspCommand},
+    },
 };
 
 impl LspServer {
@@ -14,6 +17,7 @@ impl LspServer {
         uri: Uri,
         start: Position,
         end: Position,
+        doc_id: DocumentId,
     ) -> anyhow::Result<()> {
         let semantic_tokens_params = SemanticTokensRangeParams {
             partial_result_params: lsp_types::PartialResultParams {
@@ -22,12 +26,13 @@ impl LspServer {
             work_done_progress_params: lsp_types::WorkDoneProgressParams {
                 work_done_token: None,
             },
-            text_document: lsp_types::TextDocumentIdentifier { uri },
+            text_document: lsp_types::TextDocumentIdentifier { uri: uri.clone() },
             range: lsp_types::Range { start, end },
         };
         let id = self.next_id();
 
         self.pending.insert(id, SemanticTokensRangeRequest::METHOD);
+        self.pending_data.insert(id, Box::new((doc_id, start, end)));
 
         let command = LspCommand::Request(ClientRequest {
             jsonrpc: "2.0".to_string(),

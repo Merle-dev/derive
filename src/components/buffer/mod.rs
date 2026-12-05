@@ -15,6 +15,7 @@ use crate::{
     Context,
     components::UIComponentTrait,
     editor::{Cursor, DocumentId},
+    event::CommandEvent,
     keys::Mode,
 };
 
@@ -149,13 +150,14 @@ impl UIComponentTrait for TextBuffer {
         self.update_cursor(ctx);
         ret
     }
-    fn command_input(&mut self, command: crate::event::CommandEvent, ctx: &mut Context) {
+    fn command_input(&mut self, command: CommandEvent, ctx: &mut Context) {
         let rope = self.get_rope(ctx).unwrap();
+        let times = 0..command.args.try_into().unwrap_or(1).max(1);
         match command.cmd.as_str() {
-            "up" => self.cursor_up(&rope),
-            "down" => self.cursor_down(&rope),
-            "left" => self.cursor_left(&rope),
-            "right" => self.cursor_right(&rope),
+            "up" => times.for_each(|_| self.cursor_up(&rope)),
+            "down" => times.for_each(|_| self.cursor_down(&rope)),
+            "left" => times.for_each(|_| self.cursor_left(&rope)),
+            "right" => times.for_each(|_| self.cursor_right(&rope)),
             line if line.contains(&['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']) => {
                 self.set_line(line, rope)
             }

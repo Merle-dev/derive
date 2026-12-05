@@ -5,10 +5,10 @@ normal={mode='vi', keys=['esc']}
 into_command_line={mode='nv', keys=[':']}
 into_search={mode='nv', keys=['/']}
 
-left={mode='*', keys=['left']}
-right={mode='*', keys=['right']}
-up={mode='*', keys=['up']}
-down={mode='*', keys=['down']}
+left={mode='*', keys=[['left'], ['any', 'left']]}
+right={mode='*', keys=[['right'], ['any', "right"]]}
+up={mode='*', keys=[['up'], ['any', 'up']]}
+down={mode='*', keys=[['down'], ['any', 'down']]}
 
 hover={mode='n', keys=['k']}
 jump={mode='n', keys=['space', 'space']}

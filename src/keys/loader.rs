@@ -5,6 +5,7 @@ use std::{
 
 use anyhow::{Context, Result, anyhow};
 use crossterm::event::{KeyCode, KeyModifiers};
+use toml::{Value, map::Map};
 
 use crate::keys::{Key, KeyMap, KeyMapIdent, KeyMapMember, Mode};
 
@@ -19,6 +20,11 @@ struct ConfLine {
 enum PreKeyMapMember<T: Clone> {
     Map(Box<HashMap<KeyMapIdent, PreKeyMapMember<T>>>),
     Value(T),
+}
+
+enum KeysInput {
+    Single(Vec<KeyMapIdent>),
+    Mutli(Vec<Vec<KeyMapIdent>>),
 }
 
 impl KeyMap {
@@ -44,34 +50,57 @@ impl KeyMap {
                         };
                         acc
                     });
-                modes
+                Ok(modes
                     .into_iter()
-                    .map(|mode| {
-                        Ok(ConfLine {
-                            command: command.clone(),
-                            mode,
-                            keys: table
-                                .get("keys")
-                                .context("No Keys")
-                                .and_then(|keys| {
-                                    keys.as_array().context("Keys has incorrect format")
+                    .map(|mode| (mode, Self::keys_to(&table)))
+                    .map(|(mode, keys)| {
+                        keys.map(|keys| {
+                            keys.into_iter()
+                                .map(|keys| ConfLine {
+                                    command: command.clone(),
+                                    mode: mode.clone(),
+                                    keys,
                                 })
-                                .and_then(|keys| {
-                                    keys.iter()
-                                        .filter_map(|val| val.as_str())
-                                        .map(Self::str_to_keys)
-                                        .collect::<Result<Vec<KeyMapIdent>>>()
-                                })?,
+                                .collect::<Vec<ConfLine>>()
                         })
                     })
-                    .collect::<Result<Vec<ConfLine>>>()
+                    .collect::<Result<Vec<Vec<ConfLine>>>>()?
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<ConfLine>>())
             })
-            .try_fold(vec![], |mut acc, res| {
-                acc.extend(res?);
-                anyhow::Ok::<Vec<ConfLine>>(acc)
-            })?;
-
+            .collect::<Result<Vec<Vec<ConfLine>>>>()?
+            .into_iter()
+            .flatten()
+            .collect::<Vec<ConfLine>>();
         Self::from_vecs(conf_lines)
+    }
+
+    fn keys_to(table: &Map<String, Value>) -> Result<Vec<Vec<KeyMapIdent>>> {
+        table
+            .get("keys")
+            .context("No Keys")
+            .and_then(|keys| keys.as_array().context("Keys has incorrect format"))
+            .and_then(|keys| match keys.first() {
+                Some(Value::String(_)) => Ok(vec![
+                    keys.iter()
+                        .filter_map(|k| k.as_str())
+                        .map(Self::str_to_keys)
+                        .collect::<Result<Vec<KeyMapIdent>>>()?,
+                ]),
+                Some(Value::Array(_)) => keys
+                    .iter()
+                    .filter_map(|keys| {
+                        keys.as_array().map(|keys| {
+                            keys.iter()
+                                .filter_map(|k| k.as_str())
+                                .map(Self::str_to_keys)
+                                .collect::<Result<Vec<KeyMapIdent>>>()
+                        })
+                    })
+                    .collect::<Result<Vec<Vec<KeyMapIdent>>>>(),
+                _ => Err(anyhow!("incorrect config structure")),
+            })
     }
 
     fn str_to_keys(str: &str) -> Result<KeyMapIdent> {
