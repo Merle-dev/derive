@@ -1,6 +1,6 @@
-use std::{io::Write, path::PathBuf, str::FromStr};
+use std::{io::Write, path::PathBuf, rc::Rc, str::FromStr};
 
-use lsp_types::Uri;
+use lsp_types::{SemanticToken, Uri};
 use ropey::Rope;
 
 pub struct FilePath(String);
@@ -8,6 +8,7 @@ pub struct FilePath(String);
 pub struct Document {
     pub file: FilePath,
     pub rope: Rope,
+    pub semantic_tokens: Option<Rc<Vec<SemanticToken>>>,
 }
 
 impl FilePath {

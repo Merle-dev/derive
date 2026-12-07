@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use chrono::Local;
 use lsp_types::{Position, SemanticToken};
 
@@ -12,10 +14,14 @@ mod command;
 pub use command::*;
 
 pub enum LspResponse {
-    SemanticTokens {
+    SemanticTokenRange {
         doc_id: DocumentId,
         start: Position,
         end: Position,
+        data: Vec<SemanticToken>,
+    },
+    SemanticTokens {
+        doc_id: DocumentId,
         data: Vec<SemanticToken>,
     },
 }
@@ -115,19 +121,9 @@ impl App {
                     let uri = doc.get().file.uri().unwrap();
                     lsp_con
                         .sender
-                        .send(EditorRequest::SemanticTokenRange {
+                        .send(EditorRequest::SemanticTokenDocument {
                             uri,
-                            start: lsp_types::Position {
-                                line: cursor.position.y as u32 + cursor.scroll as u32,
-                                character: cursor.position.x as u32,
-                            },
-                            end: lsp_types::Position {
-                                line: cursor.position.y as u32
-                                    + cursor.scroll as u32
-                                    + cursor.rect.height as u32
-                                    + 1,
-                                character: 0,
-                            },
+                            doc: *doc.key(),
                         })
                         .unwrap();
                 }
@@ -149,14 +145,21 @@ impl App {
     }
     fn process_lsp(&mut self, lsp: LspResponse) {
         match lsp {
-            LspResponse::SemanticTokens {
+            LspResponse::SemanticTokenRange {
                 doc_id,
                 start,
                 end,
                 data,
             } => {
-                let buf = self.editor.buffers.get(&doc_id).unwrap();
-                // TODO information must be 'piped' to the buffer
+                let doc = self.editor.buffers.get_mut(&doc_id).unwrap();
+                if let Some(doc) = self.editor.buffers.get_mut(&doc_id) {
+                    doc.semantic_tokens = Some(Rc::new(data));
+                }
+            }
+            LspResponse::SemanticTokens { doc_id, data } => {
+                if let Some(doc) = self.editor.buffers.get_mut(&doc_id) {
+                    doc.semantic_tokens = Some(Rc::new(data));
+                }
             }
         }
     }

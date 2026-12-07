@@ -1,7 +1,9 @@
-use anyhow::Context;
+use anyhow::{Context, anyhow};
 use lsp_types::{
     Position, Uri,
-    request::{HoverRequest, Initialize, Request, SemanticTokensRangeRequest},
+    request::{
+        HoverRequest, Initialize, Request, SemanticTokensFullRequest, SemanticTokensRangeRequest,
+    },
 };
 use serde_json::Value;
 
@@ -21,6 +23,7 @@ impl LspServer {
         match str {
             Initialize::METHOD => self.on_initialize_result(params)?,
             HoverRequest::METHOD => self.on_hover_result(params)?,
+            SemanticTokensFullRequest::METHOD => self.on_semantic_token_full_result(params, id)?,
             SemanticTokensRangeRequest::METHOD => {
                 self.on_semantic_token_range_result(params, id)?
             }
@@ -46,17 +49,34 @@ impl LspServer {
 
         Ok(())
     }
+    fn on_semantic_token_full_result(&mut self, params: Value, id: u32) -> anyhow::Result<()> {
+        let semantic_token_full =
+            serde_json::from_value::<<SemanticTokensFullRequest as Request>::Result>(params)?;
+
+        let doc_id = *self.get_pending_data::<DocumentId>(id)?;
+
+        let semantic_tokens = match semantic_token_full {
+            Some(lsp_types::SemanticTokensResult::Tokens(semantic_tokens)) => semantic_tokens.data,
+            Some(lsp_types::SemanticTokensResult::Partial(partial_semantic_tokens)) => {
+                partial_semantic_tokens.data
+            }
+            None => return Ok(()),
+        };
+
+        self.app_sender
+            .send(Event::Lsp(LspResponse::SemanticTokens {
+                doc_id,
+                data: semantic_tokens,
+            }))?;
+        Ok(())
+    }
     fn on_semantic_token_range_result(&mut self, params: Value, id: u32) -> anyhow::Result<()> {
         let semantic_token_range =
             serde_json::from_value::<<SemanticTokensRangeRequest as Request>::Result>(params)?;
 
         let (doc_id, start, end) = self
-            .pending_data
-            .remove(&id)
-            .context("Couldn't get Data")?
-            .downcast::<(DocumentId, Position, Position)>()
-            .map(|b| (b.0, b.1, b.2))
-            .unwrap();
+            .get_pending_data::<(DocumentId, Position, Position)>(id)
+            .map(|b| (b.0, b.1, b.2))?;
 
         let semantic_tokens = match semantic_token_range {
             Some(lsp_types::SemanticTokensRangeResult::Tokens(semantic_tokens)) => {
@@ -69,7 +89,7 @@ impl LspServer {
         };
 
         self.app_sender
-            .send(Event::Lsp(LspResponse::SemanticTokens {
+            .send(Event::Lsp(LspResponse::SemanticTokenRange {
                 doc_id,
                 start,
                 end,

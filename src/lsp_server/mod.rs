@@ -20,6 +20,7 @@ mod threads;
 mod translation;
 
 use crate::{
+    editor::DocumentId,
     event::Event,
     lsp_server::threads::{editor_req_thread, err_thread, io_reader_thread},
 };
@@ -35,6 +36,11 @@ pub enum EditorRequest {
         uri: Uri,
         start: Position,
         end: Position,
+        doc: DocumentId,
+    },
+    SemanticTokenDocument {
+        uri: Uri,
+        doc: DocumentId,
     },
 }
 
@@ -134,10 +140,24 @@ impl LspServer {
         match editor_req {
             EditorRequest::Init => self.initialize(),
             EditorRequest::Hover { uri, line, index } => self.hover(uri, line, index),
-            EditorRequest::SemanticTokenRange { uri, start, end } => {
-                self.semantic_token_range(uri, start, end)
+            EditorRequest::SemanticTokenRange {
+                uri,
+                start,
+                end,
+                doc,
+            } => self.semantic_token_range(uri, start, end, doc),
+            EditorRequest::SemanticTokenDocument { uri, doc } => {
+                self.semantic_tokens_document(uri, doc)
             }
         }
+    }
+
+    pub(crate) fn get_pending_data<T: 'static>(&mut self, id: u32) -> anyhow::Result<Box<T>> {
+        self.pending_data
+            .remove(&id)
+            .context("Couldn't get Data")?
+            .downcast::<T>()
+            .map_err(|_| anyhow!("Couldn't downcast {}", std::any::type_name::<T>()))
     }
 }
 

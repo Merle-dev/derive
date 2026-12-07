@@ -67,6 +67,7 @@ impl Editor {
             Document {
                 rope: Rope::from_reader(BufReader::new(File::open(path.clone())?))?,
                 file: FilePath::new(path)?,
+                semantic_tokens: None,
             },
         );
         Ok(id)
