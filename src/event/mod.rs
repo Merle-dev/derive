@@ -4,7 +4,7 @@ use chrono::Local;
 use lsp_types::{Hover, Position, SemanticToken};
 
 use crate::{
-    App, Context,
+    App,
     components::{bottombar::BottomBarTask, buffer::TruePosition},
     editor::document::FilePath,
     utils,

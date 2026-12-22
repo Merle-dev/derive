@@ -1,0 +1,28 @@
+[theme]
+comment = "#6e6a86"        # muted
+string = "#adde86"         # tea
+regexp = "#9ccfd8"         # foam (fallback)
+number = "#f2aa1b"         # amber (constant)
+
+keyword = "#ba6ab6"        # purple
+modifier = "#ba6ab6"       # purple (keyword.storage)
+operator = "#b2ffff"       # sky
+macro = "#ebbcba"          # rose (function.builtin)
+decorator = "#c4a7e7"      # iris (attribute)
+
+namespace = "#b2ffff"      # sky
+type = "#eb6f92"           # love
+class = "#eb6f92"          # love
+struct = "#eb6f92"         # love
+interface = "#c4a7e7"      # iris (type.builtin)
+enum = "#eb6f92"           # love
+type_prameter = "#adde86"  # tea (type.parameter)
+
+function = "#31748f"       # pine
+method = "#31748f"         # pine
+
+variable = "#e0def4"       # text
+parameter = "#ebbcba"      # rose (variable.parameter)
+property = "#b2ffff"       # sky (variable.other.member)
+enum_member = "#f2aa1b"    # amber (type.enum.variant)
+event = "#ebbcba"          # rose (special)

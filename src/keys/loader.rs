@@ -22,11 +22,6 @@ enum PreKeyMapMember<T: Clone> {
     Value(T),
 }
 
-enum KeysInput {
-    Single(Vec<KeyMapIdent>),
-    Mutli(Vec<Vec<KeyMapIdent>>),
-}
-
 impl KeyMap {
     pub fn load(text: String) -> Result<Self> {
         let values = text.parse::<toml::Table>()?;

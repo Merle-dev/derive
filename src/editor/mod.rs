@@ -1,17 +1,10 @@
-use std::{
-    collections::BTreeMap,
-    fs::File,
-    io::{BufReader, Read},
-    path::PathBuf,
-};
+use std::{fs::File, io::Read, path::PathBuf};
 
 use kanal::Sender;
 use ratatui::layout::{Position, Rect};
-use ropey::Rope;
 
 use crate::{
     components::bottombar::BottomBarTask,
-    editor::document::{Document, FilePath},
     keys::{KeyMap, Mode},
     lsp_server::EditorRequest,
 };
@@ -37,6 +30,7 @@ pub struct Editor {
     pub bartask: BottomBarTask,
     pub cursor: Option<Cursor>,
     pub current_dir: PathBuf,
+    pub selection: Option<Cursor>,
     pub mode: Mode,
     pub quit: bool,
 }
@@ -52,6 +46,7 @@ impl Editor {
             bartask: BottomBarTask::Display,
             mode: Mode::Normal,
             current_dir: std::env::current_dir()?,
+            selection: None,
             cursor: None,
             quit: false,
         })

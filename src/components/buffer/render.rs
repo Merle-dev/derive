@@ -9,7 +9,7 @@ use ratatui::{
     widgets::{Paragraph, Widget},
 };
 
-use crate::{Context, components::buffer::TextBuffer, config::Config};
+use crate::{Context, components::buffer::TextBuffer, config::Config, editor::Cursor};
 
 impl TextBuffer {
     pub fn render_internal(&self, area: Rect, buffer: &mut Buffer, ctx: &mut Context) {
@@ -152,6 +152,7 @@ impl TextBuffer {
         });
         self.update_app_cursor(ctx);
     }
+
     pub(crate) fn render_menu(&self, area: Rect, buffer: &mut Buffer, ctx: &mut Context) {
         if let Some((menu_info, menu_area, position)) = ctx
             .buffers
@@ -179,42 +180,68 @@ impl TextBuffer {
             }
         }
     }
+
+    pub(crate) fn render_selection(&self, _: Rect, buffer: &mut Buffer, ctx: &mut Context) {
+        if let Some(Cursor {
+            position,
+            scroll,
+            rect,
+        }) = ctx.editor.selection
+        {
+            let (a, b) = self.min_max_selection(position);
+
+            let rope = self.get_rope(ctx).unwrap();
+
+            for li in a.y..=b.y {
+                let ll = rope.line((li as usize).saturating_sub(scroll)).len_chars() as u16;
+                let sx = if li == a.y { a.x } else { 0 };
+                let ex = if li == b.y { b.x } else { ll };
+                let a = Rect {
+                    x: sx + rect.x,
+                    y: li + rect.y,
+                    width: ex - sx,
+                    height: 1,
+                };
+                buffer.set_style(a, Style::new().bg(Color::DarkGray));
+            }
+        }
+    }
 }
 
 fn match_token_to_color(token: SemanticTokenType, config: &Arc<Config>) -> Color {
     match token.as_str() {
         // Comments & Literals
-        "comment" => Color::DarkGray,
-        "string" => Color::Green,
-        "regexp" => Color::LightGreen,
-        "number" => Color::LightYellow,
+        "comment" => config.theme.comment,
+        "string" => config.theme.string,
+        "regexp" => config.theme.regexp,
+        "number" => config.theme.number,
 
         // Keywords, Modifiers & Operators
-        "keyword" => Color::Magenta,
-        "modifier" => Color::LightMagenta,
-        "operator" => Color::LightRed,
-        "macro" => Color::Red,
-        "decorator" => Color::Red,
+        "keyword" => config.theme.keyword,
+        "modifier" => config.theme.modifier,
+        "operator" => config.theme.operator,
+        "macro" => config.theme.r#macro,
+        "decorator" => config.theme.decorator,
 
         // Types & Definitions
-        "namespace" => Color::LightBlue,
-        "type" => Color::Yellow,
-        "class" => Color::Yellow,
-        "struct" => Color::Yellow,
-        "interface" => Color::LightYellow,
-        "enum" => Color::Yellow,
-        "typeParameter" => Color::LightYellow,
+        "namespace" => config.theme.namespace,
+        "type" => config.theme.r#type,
+        "class" => config.theme.class,
+        "struct" => config.theme.r#struct,
+        "interface" => config.theme.interface,
+        "enum" => config.theme.r#enum,
+        "typeParameter" => config.theme.type_prameter,
 
         // Functions & Methods
-        "function" => Color::Blue,
-        "method" => Color::LightBlue,
+        "function" => config.theme.function,
+        "method" => config.theme.method,
 
         // Variables, Properties & Values
-        "variable" => Color::White,
-        "parameter" => Color::Gray,
-        "property" => Color::Cyan,
-        "enumMember" => Color::LightCyan,
-        "event" => Color::LightCyan,
+        "variable" => config.theme.variable,
+        "parameter" => config.theme.parameter,
+        "property" => config.theme.property,
+        "enumMember" => config.theme.enum_member,
+        "event" => config.theme.event,
 
         // Fallback
         _ => Color::Reset,

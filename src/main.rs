@@ -37,21 +37,18 @@ fn main() -> anyhow::Result<()> {
         }
 
         while !app.editor.quit {
-            if app.editor.cursor.is_some() {
-                terminal.show_cursor()?;
-            } else {
-                terminal.hide_cursor()?;
+            if app.compositor.size.height > 5 || app.compositor.size.width > 10 {
+                app.render_cursor(terminal)?;
+                terminal.draw(|frame| {
+                    app.render(frame.buffer_mut());
+                    if let Some(Cursor { position, rect, .. }) = app.editor.cursor {
+                        frame.set_cursor_position(Position {
+                            x: position.x + rect.x,
+                            y: position.y + rect.y,
+                        });
+                    }
+                })?;
             }
-            terminal.draw(|frame| {
-                app.render(frame.buffer_mut());
-                if let Some(Cursor { position, rect, .. }) = app.editor.cursor {
-                    frame.set_cursor_position(Position {
-                        x: position.x + rect.x,
-                        y: position.y + rect.y,
-                    });
-                }
-            })?;
-
             app.process_event(app.receiver.recv()?);
         }
 

@@ -8,6 +8,7 @@ use ratatui::{
 use ropey::Rope;
 
 mod cursor;
+mod editing;
 mod menu;
 mod movement;
 mod render;
@@ -27,7 +28,7 @@ pub struct TextBuffer {
     show_cursor: Position,
     true_cursor: TruePosition,
     scroll: TruePosition,
-    extend: usize,
+    extend: Option<usize>,
 
     file: FilePath,
     last_rect: Cell<Option<Rect>>,
@@ -45,7 +46,7 @@ impl TextBuffer {
             show_cursor: Position::default(),
             true_cursor: TruePosition::default(),
             scroll: TruePosition::default(),
-            extend: 0,
+            extend: None,
             last_rect: Cell::new(None),
             file,
         }
@@ -62,6 +63,20 @@ impl TextBuffer {
 
     pub(crate) fn update_last_pos(&self, rect: Rect) {
         self.last_rect.set(Some(rect));
+    }
+
+    pub(crate) fn min_max_selection(&self, position: Position) -> (Position, Position) {
+        if (position.y, position.x) <= (self.show_cursor.y, self.show_cursor.x) {
+            (position, self.show_cursor)
+        } else {
+            (self.show_cursor, position)
+        }
+    }
+    pub(crate) fn pos_to_true_pos(&self, position: Position) -> TruePosition {
+        TruePosition {
+            x: position.x as usize + self.scroll.x,
+            y: position.y as usize + self.scroll.y,
+        }
     }
 }
 
@@ -80,58 +95,27 @@ impl UIComponentTrait for TextBuffer {
     ) -> Option<crossterm::event::KeyEvent> {
         let mode = ctx.editor.mode.clone();
         let rope = self.get_rope(ctx).unwrap();
-        let ret = match (key_event.code, mode) {
-            (KeyCode::Char(c), Mode::Insert) => {
-                let char_idx =
-                    rope.line_to_char(self.true_cursor.y) + self.true_cursor.x.min(self.extend);
+        match (key_event.code, mode) {
+            (KeyCode::Char(ch), Mode::Insert) => self.add(rope, ch),
+            (KeyCode::Backspace, Mode::Insert) => self.remove(rope),
+            (KeyCode::Delete, Mode::Insert) => self.delete(rope),
 
-                rope.insert(char_idx, &c.to_string());
-                self.true_cursor.x += 1;
-                None
-            }
-            (KeyCode::Backspace, Mode::Insert) => {
-                let char_idx = rope.line_to_char(self.true_cursor.y) + self.true_cursor.x - 1;
-                if self.true_cursor != TruePosition::default() {
-                    if self.true_cursor.x == 0 {
-                        self.true_cursor.y = self.true_cursor.y.saturating_sub(1);
-                        self.true_cursor.x = rope.line(self.true_cursor.y).len_chars() - 1;
-                    } else {
-                        self.true_cursor.x -= 1;
-                    }
-                }
+            (KeyCode::Enter, Mode::Insert) => self.next_line(rope),
 
-                let _ = rope.try_remove(char_idx..=char_idx);
-                None
-            }
-            (KeyCode::Delete, Mode::Insert) => {
-                let char_idx = rope.line_to_char(self.true_cursor.y) + self.true_cursor.x;
+            (KeyCode::Home, _) => self.to_start(),
+            (KeyCode::End, _) => self.to_end(rope),
 
-                let _ = rope.try_remove(char_idx..=char_idx);
-                None
+            (KeyCode::Char('d'), Mode::Visual) => {
+                let _ = rope;
+                self.delete_range(ctx);
             }
-            (KeyCode::Enter, Mode::Insert) => {
-                let char_idx = rope.try_line_to_char(self.true_cursor.y).ok()?
-                    + self.true_cursor.x.min(self.extend);
-                rope.insert(char_idx, "\n");
 
-                self.true_cursor.x = 0;
-                self.true_cursor.y += 1;
-
-                None
-            }
-            (KeyCode::End, _) => {
-                self.true_cursor.x = rope.line(self.true_cursor.y).len_chars() - 1;
-                None
-            }
-            (KeyCode::Home, _) => {
-                self.true_cursor.x = 0;
-                None
-            }
-            _ => Some(key_event),
+            _ => return Some(key_event),
         };
         self.update_cursor(ctx);
-        ret
+        None
     }
+
     fn command_input(&mut self, command: CommandEvent, ctx: &mut Context) {
         let rope = self.get_rope(ctx).unwrap();
         let times = 0..command.args.try_into().unwrap_or(1).max(1);
@@ -152,5 +136,6 @@ impl UIComponentTrait for TextBuffer {
     fn render(&self, area: Rect, buffer: &mut Buffer, ctx: &mut Context) {
         self.render_internal(area, buffer, ctx);
         self.render_menu(area, buffer, ctx);
+        self.render_selection(area, buffer, ctx);
     }
 }

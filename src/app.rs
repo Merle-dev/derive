@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use crossterm::event::KeyEvent;
-use ratatui::{buffer::Buffer, layout::Size};
+use ratatui::{DefaultTerminal, buffer::Buffer, layout::Size};
 
 use crate::{
     compositor::Compositor,
@@ -68,7 +68,7 @@ impl App {
             receiver,
             sender,
             log: vec![],
-            config: Arc::new(Config::new()),
+            config: Arc::new(Config::new()?),
         })
     }
 
@@ -108,5 +108,14 @@ impl App {
     }
     pub fn context<'e>(&'e mut self) -> Context<'e> {
         self.context_with_compositor().0
+    }
+    pub fn render_cursor(&mut self, terminal: &mut DefaultTerminal) -> anyhow::Result<()> {
+        if self.editor.cursor.is_some() {
+            terminal.show_cursor()?;
+        } else {
+            terminal.hide_cursor()?;
+        }
+
+        Ok(())
     }
 }

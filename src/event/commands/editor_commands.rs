@@ -16,6 +16,7 @@ impl App {
             if !self.editor.lsp_connections.is_empty() {
                 self.full_semantic_tokens(file)?;
             }
+            self.editor.into_normal_mode();
         }
         Ok(())
     }
@@ -23,6 +24,7 @@ impl App {
         if let Some((index, file)) = self.compositor.get_buffer_id() {
             self.buffers.0.remove(&file);
             self.compositor.remove_main(index);
+            self.editor.into_normal_mode();
         }
     }
 }
